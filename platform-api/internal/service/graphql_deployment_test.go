@@ -78,7 +78,7 @@ func newGraphQLDeploymentTestService(repo *mockGraphQLAPIRepo, deploymentRepo *m
 func withRecordingAudit(t *testing.T, svc *GraphQLAPIDeploymentService) *recordingAuditTable {
 	t.Helper()
 	rows := &recordingAuditTable{}
-	auditService, err := NewAuditService(rows, nil, config.Audit{Enabled: true}, newTestLogger())
+	auditService, err := NewAuditService(rows, nil, nil, config.Audit{Enabled: true}, newTestLogger())
 	if err != nil {
 		t.Fatalf("NewAuditService error = %v", err)
 	}

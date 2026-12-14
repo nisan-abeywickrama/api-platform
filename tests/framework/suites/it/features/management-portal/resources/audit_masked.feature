@@ -39,14 +39,14 @@ Feature: Audit records with mask_sensitive_fields
       | CREATE |
       | REVOKE |
     And the platform-api log should have exactly these audit records for "${CTX:token}":
-      | action | performedBy |
-      | CREATE | ****        |
-      | REVOKE | ****        |
+      | action | actorId |
+      | CREATE | ****    |
+      | REVOKE | ****    |
     And the platform-api audit file should have exactly these audit records for "${CTX:token}":
-      | action | performedBy |
-      | CREATE | ****        |
-      | REVOKE | ****        |
+      | action | actorId |
+      | CREATE | ****    |
+      | REVOKE | ****    |
     And the platform-api audit receiver should have exactly these audit records for "${CTX:token}":
-      | action | performedBy |
-      | CREATE | ****        |
-      | REVOKE | ****        |
+      | action | actorId |
+      | CREATE | ****    |
+      | REVOKE | ****    |

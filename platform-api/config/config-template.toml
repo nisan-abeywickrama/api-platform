@@ -117,13 +117,21 @@ allowed_clients = '{{ env "APIP_CP_HEALTH_ALLOWED_CLIENTS" "*" }}'
 # table; while it is false, nothing is recorded: no table rows and no output lines.
 [platform_api.audit]
 enabled = false
-# The output lines show who made the change as their identity (the token's sub,
-# or the username for file-based users). true writes "****" instead of the
-# sensitive fields: performedBy, the user who made the change. An empty value
-# stays empty. The audit table always keeps the internal user id.
+# The output lines show who made the change as actorId, the identity provider's
+# subject (the username for file-based users). true writes "****" instead of the
+# sensitive fields: actorId. An empty value stays empty. The audit table always
+# keeps the internal user id.
 mask_sensitive_fields = false
-# Also write each record as a JSON line tagged "logType":"audit" to any of
-# "stdout", "file" and "http". Outputs are additive and order is irrelevant.
+# Also write each record as a JSON line to any of "stdout", "file" and "http".
+# Outputs are additive and order is irrelevant. Each line carries the standard
+# structured audit fields log collectors and SIEMs filter on: "msg":"AUDIT",
+# "logger":"audit", time, eventId (the table row's id), action, status, actorId
+# (left out when unknown), orgId (the identity provider's organization id, left
+# out when unknown) and organizationId (the platform's organization id), plus
+# resourceType and resourceId. A change is written with status "success". An
+# authenticated request refused with 403 is written with action "ACCESS_DENIED",
+# status "denied", its method and route pattern, to the outputs only: it never
+# adds a table row.
 # While enabled, an unknown or repeated name fails startup. Empty keeps records in
 # the table only.
 #

@@ -46,21 +46,32 @@ type auditErrThrottle struct {
 }
 
 func (t *auditErrThrottle) logError(logger *slog.Logger, msg, sinkName string, err error) {
-	t.mu.Lock()
-	now := time.Now()
-	if !t.lastLogged.IsZero() && now.Sub(t.lastLogged) < auditErrorLogInterval {
-		t.suppressed++
-		t.mu.Unlock()
+	t.log(logger, slog.LevelError, msg, "sink", sinkName, "error", err)
+}
+
+func (t *auditErrThrottle) log(logger *slog.Logger, level slog.Level, msg string, attrs ...any) {
+	suppressed, ok := t.allow()
+	if !ok {
 		return
 	}
-	suppressed := t.suppressed
-	t.suppressed = 0
-	t.lastLogged = now
-	t.mu.Unlock()
-
-	attrs := []any{"sink", sinkName, "error", err}
 	if suppressed > 0 {
 		attrs = append(attrs, "suppressedSinceLastLog", suppressed)
 	}
-	logger.Error(msg, attrs...)
+	logger.Log(context.Background(), level, msg, attrs...)
+}
+
+// allow reports whether a log is due, and how many were suppressed since the
+// last one.
+func (t *auditErrThrottle) allow() (suppressed int, ok bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	now := time.Now()
+	if !t.lastLogged.IsZero() && now.Sub(t.lastLogged) < auditErrorLogInterval {
+		t.suppressed++
+		return 0, false
+	}
+	suppressed = t.suppressed
+	t.suppressed = 0
+	t.lastLogged = now
+	return suppressed, true
 }

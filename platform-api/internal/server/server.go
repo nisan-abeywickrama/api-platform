@@ -314,7 +314,7 @@ func StartPlatformAPIServer(cfg *config.Server, slogger *slog.Logger,
 
 	// Initialize services
 	identityService := service.NewIdentityService(userIdentityMappingRepo)
-	auditService, err := service.NewAuditService(auditRepo, identityService, cfg.Audit, slogger)
+	auditService, err := service.NewAuditService(auditRepo, identityService, orgRepo, cfg.Audit, slogger)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize audit outputs: %w", err)
 	}
@@ -944,6 +944,7 @@ func StartPlatformAPIServer(cfg *config.Server, slogger *slog.Logger,
 		Routes:         mux,
 		SkipPaths:      cfg.Auth.SkipPaths,
 		ExemptRoutes:   scopeExtra,
+		OnAccessDenied: auditService.RecordAccessDenied,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to build scope enforcer: %w", err)

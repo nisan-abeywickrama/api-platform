@@ -69,6 +69,32 @@ type ScopeEnforcerConfig struct {
 	// "METHOD /path" form of the router's pattern. Unlike SkipPaths they match
 	// the route exactly, so a route added under the same path is still checked.
 	ExemptRoutes []string
+	// OnAccessDenied, when set, is told about each authenticated request this
+	// middleware refuses.
+	OnAccessDenied AccessDeniedFunc
+}
+
+// AccessDeniedFunc is told about an authenticated request refused with 403.
+// route is the matched route pattern without its method, so it holds no ids.
+type AccessDeniedFunc func(r *http.Request, route string)
+
+// notifyAccessDenied skips a request without an authenticated user.
+func notifyAccessDenied(onDenied AccessDeniedFunc, r *http.Request, route string) {
+	if onDenied == nil {
+		return
+	}
+	if _, ok := GetActorIdentityFromRequest(r); !ok {
+		return
+	}
+	onDenied(r, route)
+}
+
+// routePath returns the path of a "METHOD /path" route pattern.
+func routePath(pattern string) string {
+	if idx := strings.Index(pattern, " "); idx != -1 {
+		return pattern[idx+1:]
+	}
+	return pattern
 }
 
 // ScopeEnforcer returns a middleware that reads the required scopes for each request
@@ -141,16 +167,13 @@ func ScopeEnforcer(registry *ScopeRegistry, cfg ScopeEnforcerConfig) (func(http.
 				return
 			}
 
-			// pattern is "METHOD /path/{param}" — extract the path portion.
-			path := pattern
-			if idx := strings.Index(pattern, " "); idx != -1 {
-				path = pattern[idx+1:]
-			}
+			path := routePath(pattern)
 
 			requiredScopes, found := registry.Lookup(r.Method, path)
 			if !found || len(requiredScopes) == 0 {
 				// Deny by default: the route exists but declares no scope
 				// requirement, so there is nothing to authorize against.
+				notifyAccessDenied(cfg.OnAccessDenied, r, path)
 				writeError(w, apperror.Forbidden.New(), "no scope requirement declared for matched route")
 				return
 			}
@@ -166,6 +189,7 @@ func ScopeEnforcer(registry *ScopeRegistry, cfg ScopeEnforcerConfig) (func(http.
 				}
 			}
 
+			notifyAccessDenied(cfg.OnAccessDenied, r, path)
 			writeError(w, apperror.Forbidden.New(), "insufficient scopes for route")
 		})
 	}, nil

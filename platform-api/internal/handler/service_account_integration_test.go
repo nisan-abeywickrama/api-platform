@@ -101,7 +101,7 @@ func setupSATestEnv(t *testing.T) *saTestEnv {
 	saRepo := repository.NewServiceAccountRepo(db)
 	identity := service.NewIdentityService(repository.NewUserIdentityMappingRepo(db))
 	roles := map[string][]string{"ap_sa_reader": {"ap:rest_api:read", "ap:gateway:read"}, "ap_sa_writer": {"ap:rest_api:manage"}}
-	auditSvc, err := service.NewAuditService(repository.NewAuditRepo(db), nil, config.Audit{Enabled: true}, logger)
+	auditSvc, err := service.NewAuditService(repository.NewAuditRepo(db), nil, nil, config.Audit{Enabled: true}, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
